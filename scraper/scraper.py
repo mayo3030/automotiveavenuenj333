@@ -12,10 +12,12 @@ Usage:
 """
 
 import json
+import math
 import os
 import re
 import ssl
 import sys
+import threading
 import time
 import urllib.request
 import urllib.parse
@@ -27,9 +29,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 BASE_URL = "https://www.automotiveavenuesnj.com"
 
 # Algolia search API (publicly exposed by the Dealer Inspire platform)
-ALGOLIA_APP_ID = "EHWUW84XVK"
-ALGOLIA_API_KEY = "fb58227032e79f03b9b820cbaea7f8fb"
-ALGOLIA_INDEX = "automotiveavenue_production_inventory"
+ALGOLIA_APP_ID = os.environ.get("ALGOLIA_APP_ID", "EHWUW84XVK")
+ALGOLIA_API_KEY = os.environ.get("ALGOLIA_API_KEY", "fb58227032e79f03b9b820cbaea7f8fb")
+ALGOLIA_INDEX = os.environ.get("ALGOLIA_INDEX", "automotiveavenue_production_inventory")
 ALGOLIA_URL = f"https://{ALGOLIA_APP_ID}-dsn.algolia.net/1/indexes/{ALGOLIA_INDEX}/query"
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
@@ -60,11 +62,15 @@ try:
     SSL_CTX.load_default_certs()
 except Exception:
     pass
-# Fallback: if SSL still fails, we'll use an unverified context
-SSL_CTX_NOVERIFY = ssl._create_unverified_context()
+# Fallback: if SSL still fails, we'll use an unverified context (only if explicitly allowed)
+if os.environ.get("SCRAPER_ALLOW_INSECURE_SSL") == "1":
+    SSL_CTX_NOVERIFY = ssl._create_unverified_context()
+else:
+    SSL_CTX_NOVERIFY = None
 
-# Track image scrape errors for logging
+# Track image scrape errors for logging (thread-safe)
 _image_errors = {"count": 0, "samples": []}
+_image_errors_lock = threading.Lock()
 
 
 # ─── Algolia API ──────────────────────────────────────────────────────────────
@@ -85,17 +91,23 @@ def algolia_search(query="", page=0, hits_per_page=100, filters='type:Used OR ty
             with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except ssl.SSLError:
-            try:
-                with urllib.request.urlopen(req, timeout=30, context=SSL_CTX_NOVERIFY) as resp:
-                    return json.loads(resp.read().decode("utf-8"))
-            except Exception as e:
-                print(f"  [!] Algolia request failed (attempt {attempt+1}): {e}")
+            if SSL_CTX_NOVERIFY is not None:
+                try:
+                    print("  [!] WARNING: Using unverified SSL — connection is not secure", flush=True)
+                    with urllib.request.urlopen(req, timeout=30, context=SSL_CTX_NOVERIFY) as resp:
+                        return json.loads(resp.read().decode("utf-8"))
+                except Exception as e:
+                    print(f"  [!] Algolia request failed (attempt {attempt+1}): {e}")
+                    if attempt < 2:
+                        time.sleep(2 ** attempt)
+            else:
+                print(f"  [!] SSL verification failed and SCRAPER_ALLOW_INSECURE_SSL not set: {e}")
                 if attempt < 2:
-                    time.sleep(1)
+                    time.sleep(2 ** attempt)
         except Exception as e:
             print(f"  [!] Algolia request failed (attempt {attempt+1}): {e}")
             if attempt < 2:
-                time.sleep(1)
+                time.sleep(2 ** attempt)
     return None
 
 
@@ -164,16 +176,27 @@ def fetch_all_vehicles(query="", algolia_filters=None, start_page=0, max_pages=N
     if max_pages is not None:
         total_pages = min(total_pages, start_page + max_pages)
 
-    print(f"  Fetching all vehicles... {total} matched, {total_pages - start_page} pages to fetch")
+    # Calculate pages needed if limit is set (for early stop)
+    pages_to_fetch = total_pages - start_page
+    if limit and limit > 0:
+        pages_needed = math.ceil(limit / VEHICLES_PER_PAGE)
+        pages_to_fetch = min(pages_to_fetch, pages_needed)
+        print(f"  Fetching all vehicles... {total} matched, {pages_to_fetch} pages needed for limit {limit}")
+    else:
+        print(f"  Fetching all vehicles... {total} matched, {pages_to_fetch} pages to fetch")
 
     # Fetch remaining pages
-    for page in range(start_page + 1, total_pages):
+    for page in range(start_page + 1, start_page + pages_to_fetch):
         result = algolia_search(query=query, page=page, hits_per_page=VEHICLES_PER_PAGE, filters=filters)
         if result and result.get("hits"):
             all_vehicles.extend(result["hits"])
             print(f"  [{len(all_vehicles)}/{total}] Fetching vehicles (page {page + 1}/{total_pages})", flush=True)
         else:
             print(f"  [!] Failed to fetch page {page}")
+
+        # Stop early if we have enough for the limit
+        if limit and limit > 0 and len(all_vehicles) >= limit:
+            break
 
     # Apply limit
     if limit and limit > 0:
@@ -245,7 +268,7 @@ def transform_vehicle(hit):
 
 def fetch_vehicle_images(vehicle_url):
     """Fetch all image URLs from a vehicle detail page."""
-    global _image_errors
+    global _image_errors, _image_errors_lock
 
     # Ensure we have an absolute URL
     url = vehicle_url
@@ -256,7 +279,11 @@ def fetch_vehicle_images(vehicle_url):
 
     # Try with verified SSL first, then unverified as fallback
     html = None
-    for ssl_ctx in [SSL_CTX, SSL_CTX_NOVERIFY]:
+    ssl_contexts = [SSL_CTX]
+    if SSL_CTX_NOVERIFY is not None:
+        ssl_contexts.append(SSL_CTX_NOVERIFY)
+
+    for ssl_ctx in ssl_contexts:
         try:
             req = urllib.request.Request(url, headers=HTTP_HEADERS)
             with urllib.request.urlopen(req, timeout=20, context=ssl_ctx) as resp:
@@ -265,16 +292,18 @@ def fetch_vehicle_images(vehicle_url):
         except ssl.SSLError:
             continue  # Try next SSL context
         except Exception as e:
-            # Log the error for debugging
-            _image_errors["count"] += 1
-            if len(_image_errors["samples"]) < 5:
-                _image_errors["samples"].append(f"{type(e).__name__}: {e} (url={url})")
+            # Log the error for debugging (thread-safe)
+            with _image_errors_lock:
+                _image_errors["count"] += 1
+                if len(_image_errors["samples"]) < 5:
+                    _image_errors["samples"].append(f"{type(e).__name__}: {e} (url={url})")
             return []
 
     if not html:
-        _image_errors["count"] += 1
-        if len(_image_errors["samples"]) < 5:
-            _image_errors["samples"].append(f"SSL failed for all contexts (url={url})")
+        with _image_errors_lock:
+            _image_errors["count"] += 1
+            if len(_image_errors["samples"]) < 5:
+                _image_errors["samples"].append(f"SSL failed for all contexts (url={url})")
         return []
 
     # Extract all vehicle image URLs from the page HTML
@@ -384,7 +413,11 @@ def download_image(url, vin, index):
             return filepath
 
         req = urllib.request.Request(url, headers=HTTP_HEADERS)
-        for ssl_ctx in [SSL_CTX, SSL_CTX_NOVERIFY]:
+        ssl_contexts = [SSL_CTX]
+        if SSL_CTX_NOVERIFY is not None:
+            ssl_contexts.append(SSL_CTX_NOVERIFY)
+
+        for ssl_ctx in ssl_contexts:
             try:
                 with urllib.request.urlopen(req, timeout=30, context=ssl_ctx) as resp:
                     with open(filepath, "wb") as f:

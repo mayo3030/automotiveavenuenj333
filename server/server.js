@@ -1,13 +1,24 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const url = require("url");
 const { spawn } = require("child_process");
 
 const PORT = process.env.PORT || 3001;
 const DATA_DIR = path.join(__dirname, "..", "data");
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const LOG_FILE = path.join(DATA_DIR, "app.log");
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "http://localhost:3001";
+const API_KEY = process.env.SCRAPER_API_KEY || "changeme123";
+const MAX_BODY_SIZE = 1024 * 1024; // 1MB
+
+// Security Headers
+const securityHeaders = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "X-XSS-Protection": "1; mode=block",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://vehicle-images.carscommerce.inc https://*.cloudfront.net; connect-src 'self'",
+};
 
 // ──────── Logging System ────────
 const MAX_MEMORY_LOGS = 2000;
@@ -56,31 +67,49 @@ const MIME_TYPES = {
 function sendJSON(res, data, status = 200) {
   res.writeHead(status, {
     "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Origin, X-Requested-With, Content-Type, Accept",
+    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+    "Access-Control-Allow-Headers": "Origin, X-Requested-With, Content-Type, Accept, x-api-key",
+    ...securityHeaders,
   });
   res.end(JSON.stringify(data));
 }
 
-function serveStatic(res, filePath) {
+function serveStatic(res, filePath, baseDir = PUBLIC_DIR) {
+  // Path traversal protection
+  const resolvedPath = path.resolve(filePath);
+  const resolvedBase = path.resolve(baseDir);
+  if (!resolvedPath.startsWith(resolvedBase)) {
+    res.writeHead(403, { ...securityHeaders });
+    res.end("Forbidden");
+    return;
+  }
+
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
   fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(404); res.end("Not found"); return; }
-    res.writeHead(200, { "Content-Type": contentType });
+    if (err) { res.writeHead(404, { ...securityHeaders }); res.end("Not found"); return; }
+    res.writeHead(200, { "Content-Type": contentType, ...securityHeaders });
     res.end(data);
   });
 }
 
 function loadInventory() {
-  const dataPath = path.join(DATA_DIR, "inventory.json");
-  if (!fs.existsSync(dataPath)) return null;
-  try {
-    return JSON.parse(fs.readFileSync(dataPath, "utf8"));
-  } catch (e) {
-    addLog("error", "inventory", "Failed to parse inventory.json", { error: e.message });
-    return null;
-  }
+  return new Promise((resolve) => {
+    const dataPath = path.join(DATA_DIR, "inventory.json");
+    if (!fs.existsSync(dataPath)) return resolve(null);
+    fs.readFile(dataPath, "utf8", (err, data) => {
+      if (err) {
+        addLog("error", "inventory", "Failed to read inventory.json", { error: err.message });
+        return resolve(null);
+      }
+      try {
+        resolve(JSON.parse(data));
+      } catch (e) {
+        addLog("error", "inventory", "Failed to parse inventory.json", { error: e.message });
+        resolve(null);
+      }
+    });
+  });
 }
 
 // ──────── Parse scraper output for progress ────────
@@ -98,7 +127,7 @@ function parseScrapeOutput(line) {
 }
 
 // ──────── API Handler ────────
-function handleAPI(req, res, pathname, query) {
+async function handleAPI(req, res, pathname, query) {
 
   // ──── LOGS ────
   // GET /api/logs
@@ -134,6 +163,12 @@ function handleAPI(req, res, pathname, query) {
 
   // DELETE /api/logs  (clear logs)
   if (pathname === "/api/logs" && req.method === "DELETE") {
+    // Check API key
+    const apiKey = req.headers["x-api-key"];
+    if (apiKey !== API_KEY) {
+      return sendJSON(res, { error: "Unauthorized" }, 401);
+    }
+
     logs.length = 0;
     try { fs.writeFileSync(LOG_FILE, ""); } catch (e) {}
     addLog("info", "server", "Logs cleared");
@@ -157,14 +192,29 @@ function handleAPI(req, res, pathname, query) {
 
   // POST /api/scrape
   if (pathname === "/api/scrape" && req.method === "POST") {
+    // Check API key
+    const apiKey = req.headers["x-api-key"];
+    if (apiKey !== API_KEY) {
+      return sendJSON(res, { error: "Unauthorized" }, 401);
+    }
+
     if (scrapeState.status === "running") {
       return sendJSON(res, { message: "Scrape already running", status: "running" });
     }
 
-    // Read POST body for filter params
+    // Read POST body for filter params with size limit
     let body = "";
-    req.on("data", (chunk) => { body += chunk; });
+    let bodySize = 0;
+    req.on("data", (chunk) => {
+      bodySize += chunk.length;
+      if (bodySize > MAX_BODY_SIZE) {
+        req.pause();
+        return sendJSON(res, { error: "Request body too large" }, 413);
+      }
+      body += chunk;
+    });
     req.on("end", () => {
+      if (bodySize > MAX_BODY_SIZE) return;
       let params = {};
       try { params = body ? JSON.parse(body) : {}; } catch (e) { params = {}; }
 
@@ -233,12 +283,12 @@ function handleAPI(req, res, pathname, query) {
         });
       });
 
-      proc.on("close", (code) => {
+      proc.on("close", async (code) => {
         scrapeState.finishedAt = new Date().toISOString();
         if (code === 0) {
           scrapeState.status = "done";
           scrapeState.progress.phase = "done";
-          const inv = loadInventory();
+          const inv = await loadInventory();
           scrapeState.lastResult = {
             vehicles: inv ? inv.vehicles.length : 0,
             images: inv ? inv.vehicles.reduce((s, v) => s + (v.image_count || 0), 0) : 0,
@@ -262,11 +312,20 @@ function handleAPI(req, res, pathname, query) {
 
   // ──── INVENTORY ────
   if (pathname === "/api/inventory" && req.method === "GET") {
-    const data = loadInventory();
+    const data = await loadInventory();
     if (!data) return sendJSON(res, { scraped_at: null, total_vehicles: 0, vehicles: [], message: "No data yet. Run the scraper first." });
 
     let vehicles = data.vehicles || [];
-    const { make, model, year_min, year_max, price_min, price_max, body_style, drivetrain, search, sort, page, per_page } = query;
+    let { make, model, year_min, year_max, price_min, price_max, body_style, drivetrain, search, sort, page, per_page } = query;
+
+    // Input sanitization - trim and limit string length
+    const sanitizeString = (str) => (str ? String(str).trim().slice(0, 100) : "");
+    make = sanitizeString(make);
+    model = sanitizeString(model);
+    body_style = sanitizeString(body_style);
+    drivetrain = sanitizeString(drivetrain);
+    search = sanitizeString(search);
+    sort = sanitizeString(sort);
 
     if (search) {
       const q = search.toLowerCase();
@@ -315,7 +374,7 @@ function handleAPI(req, res, pathname, query) {
   // GET /api/vehicle/:vin
   if (pathname.startsWith("/api/vehicle/") && req.method === "GET") {
     const vin = pathname.split("/api/vehicle/")[1].toUpperCase();
-    const data = loadInventory();
+    const data = await loadInventory();
     if (!data) return sendJSON(res, { error: "No inventory data" }, 404);
     const vehicle = data.vehicles.find(v => v.vin === vin);
     if (!vehicle) return sendJSON(res, { error: "Vehicle not found" }, 404);
@@ -324,7 +383,7 @@ function handleAPI(req, res, pathname, query) {
 
   // GET /api/filters
   if (pathname === "/api/filters" && req.method === "GET") {
-    const data = loadInventory();
+    const data = await loadInventory();
     if (!data) return sendJSON(res, { makes: [], models: [], years: [], body_styles: [], drivetrains: [] });
     const vehicles = data.vehicles || [];
     const prices = vehicles.map(v => v.price).filter(Boolean);
@@ -340,7 +399,7 @@ function handleAPI(req, res, pathname, query) {
 
   // GET /api/stats
   if (pathname === "/api/stats" && req.method === "GET") {
-    const data = loadInventory();
+    const data = await loadInventory();
     if (!data) return sendJSON(res, { total: 0 });
     const vehicles = data.vehicles || [];
     const prices = vehicles.map(v => v.price).filter(Boolean);
@@ -362,36 +421,42 @@ function handleAPI(req, res, pathname, query) {
 }
 
 // ──────── HTTP Server ────────
-const server = http.createServer((req, res) => {
-  const parsed = url.parse(req.url, true);
-  const pathname = parsed.pathname;
-  const query = parsed.query;
+const server = http.createServer(async (req, res) => {
+  try {
+    const parsedUrl = new URL(req.url, "http://localhost");
+    const pathname = parsedUrl.pathname;
+    const query = Object.fromEntries(parsedUrl.searchParams);
 
-  if (req.method === "OPTIONS") {
-    res.writeHead(200, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-    });
-    return res.end();
-  }
+    if (req.method === "OPTIONS") {
+      res.writeHead(200, {
+        "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, x-api-key",
+        ...securityHeaders,
+      });
+      return res.end();
+    }
 
-  if (pathname.startsWith("/api/")) {
-    return handleAPI(req, res, pathname, query);
-  }
+    if (pathname.startsWith("/api/")) {
+      return await handleAPI(req, res, pathname, query);
+    }
 
-  // Serve vehicle images
-  if (pathname.startsWith("/images/")) {
-    const imgPath = path.join(DATA_DIR, "images", pathname.replace("/images/", ""));
-    return serveStatic(res, imgPath);
-  }
+    // Serve vehicle images with path traversal protection
+    if (pathname.startsWith("/images/")) {
+      const imgPath = path.join(DATA_DIR, "images", pathname.replace("/images/", ""));
+      return serveStatic(res, imgPath, path.join(DATA_DIR, "images"));
+    }
 
-  // SPA routing — serve index.html for all non-file paths
-  let filePath = path.join(PUBLIC_DIR, pathname === "/" ? "index.html" : pathname);
-  if (!fs.existsSync(filePath) || !path.extname(filePath)) {
-    filePath = path.join(PUBLIC_DIR, "index.html");
+    // SPA routing — serve index.html for all non-file paths
+    let filePath = path.join(PUBLIC_DIR, pathname === "/" ? "index.html" : pathname);
+    if (!fs.existsSync(filePath) || !path.extname(filePath)) {
+      filePath = path.join(PUBLIC_DIR, "index.html");
+    }
+    serveStatic(res, filePath, PUBLIC_DIR);
+  } catch (err) {
+    res.writeHead(400, { ...securityHeaders });
+    res.end("Bad request");
   }
-  serveStatic(res, filePath);
 });
 
 server.listen(PORT, () => {
