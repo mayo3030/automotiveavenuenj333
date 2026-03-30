@@ -1,0 +1,13 @@
+{
+  "name": "automotive-avenues-scraper",
+  "version": "1.0.0",
+  "description": "Web scraper and dashboard for Automotive Avenues NJ inventory",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "scrape": "python scraper/scraper.py",
+    "scrape:no-images": "python scraper/scraper.py --no-images",
+    "schedule": "python scraper/scheduler.py --run-now"
+  },
+  "dependencies": {}
+}

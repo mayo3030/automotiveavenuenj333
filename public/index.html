@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automotive Avenues NJ — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #12151c;
+      --surface-2: #1a1e2a;
+      --surface-3: #222738;
+      --border: #262b3d;
+      --border-hover: #3a4060;
+      --text: #eef0f6;
+      --text-muted: #7c839a;
+      --text-dim: #4e5468;
+      --brand: #c0392b;
+      --brand-light: #e74c3c;
+      --brand-glow: rgba(231, 76, 60, 0.2);
+      --brand-dark: #962d22;
+      --accent: #f39c12;
+      --accent-light: #f1c40f;
+      --success: #27ae60;
+      --success-light: rgba(39,174,96,0.15);
+      --warn: #f39c12;
+      --warn-light: rgba(243,156,18,0.15);
+      --error: #e74c3c;
+      --error-light: rgba(231,76,60,0.15);
+      --info: #3498db;
+      --info-light: rgba(52,152,219,0.15);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 20px;
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 20px rgba(0,0,0,0.4);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
+      --shadow-glow: 0 0 30px var(--brand-glow);
+      --font: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --transition: all 0.18s ease;
+      --sidebar-w: 230px;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+    /* ── LAYOUT ── */
+    .app-layout { display: flex; min-height: 100vh; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 100;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-brand {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sidebar-brand svg { color: var(--brand-light); flex-shrink: 0; }
+    .sidebar-brand h1 { font-size: 15px; font-weight: 800; line-height: 1.2; }
+    .sidebar-brand h1 span { color: var(--brand-light); }
+    .sidebar-brand small { display: block; font-size: 11px; color: var(--text-dim); font-weight: 500; }
+
+    .sidebar-section { padding: 16px 12px 8px; }
+    .sidebar-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--text-dim); padding: 0 8px; margin-bottom: 8px;
+    }
+
+    .sidebar-nav { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: var(--radius-md); cursor: pointer;
+      font-size: 14px; font-weight: 600; color: var(--text-muted);
+      transition: var(--transition); border: none; background: none; width: 100%;
+      text-align: left; font-family: var(--font);
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active {
+      background: var(--brand); color: white;
+      box-shadow: 0 2px 12px var(--brand-glow);
+    }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .nav-badge {
+      margin-left: auto; font-size: 11px; font-weight: 700;
+      background: var(--surface-3); color: var(--text-muted);
+      padding: 2px 8px; border-radius: 10px;
+    }
+    .nav-item.active .nav-badge { background: rgba(255,255,255,0.2); color: white; }
+
+    .sidebar-footer {
+      margin-top: auto; padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-dim);
+    }
+    .sidebar-footer .status-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      margin-right: 6px; vertical-align: middle;
+    }
+    .status-dot.idle { background: var(--text-dim); }
+    .status-dot.running { background: var(--accent); animation: pulse 1.5s infinite; }
+    .status-dot.done { background: var(--success); }
+    .status-dot.error { background: var(--error); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* ── MAIN AREA ── */
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-height: 100vh;
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .page-header h2 { font-size: 22px; font-weight: 800; }
+    .page-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; border-radius: 10px; font-weight: 700;
+      font-size: 13px; font-family: var(--font); cursor: pointer;
+      border: none; transition: var(--transition);
+    }
+    .btn-primary { background: var(--brand); color: white; }
+    .btn-primary:hover { background: var(--brand-light); box-shadow: var(--shadow-glow); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-outline { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+    .btn-outline:hover { border-color: var(--brand); color: var(--text); }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: none; }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+    .btn-sm { padding: 7px 14px; font-size: 12px; }
+    .btn-danger { background: var(--error); color: white; }
+    .btn-danger:hover { background: #c0392b; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-success:hover { filter: brightness(1.15); }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px; padding: 20px 32px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px 20px;
+      transition: var(--transition);
+    }
+    .stat-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-value { font-size: 26px; font-weight: 800; }
+    .stat-value.brand { color: var(--brand-light); }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.success { color: var(--success); }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      padding: 16px 32px; border-bottom: 1px solid var(--border);
+    }
+    .search-box { flex: 1; min-width: 240px; position: relative; }
+    .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-dim); width: 18px; height: 18px; }
+    .search-box input {
+      width: 100%; background: var(--surface); border: 1.5px solid var(--border);
+      color: var(--text); padding: 10px 14px 10px 42px; border-radius: var(--radius-md);
+      font-size: 14px; font-weight: 500; font-family: var(--font);
+      transition: var(--transition); outline: none;
+    }
+    .search-box input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-glow); }
+    .search-box input::placeholder { color: var(--text-dim); }
+    .filter-select {
+      background: var(--surface); border: 1.5px solid var(--border); color: var(--text);
+      padding: 10px 14px; border-radius: var(--radius-md); font-size: 13px;
+      font-weight: 600; font-family: var(--font); cursor: pointer;
+      transition: var(--transition); outline: none; min-width: 120px;
+    }
+    .filter-select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-glow); }
+    .filter-select option { background: var(--surface); }
+    .result-count { font-size: 13px; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+    .result-count strong { color: var(--text); }
+
+    /* ── VEHICLE GRID ── */
+    .vehicle-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px; padding: 20px 32px;
+    }
+    .vehicle-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden;
+      transition: var(--transition); cursor: pointer;
+    }
+    .vehicle-card:hover { border-color: var(--brand); transform: translateY(-3px); box-shadow: var(--shadow-lg), var(--shadow-glow); }
+    .vehicle-img-wrapper { position: relative; width: 100%; height: 200px; overflow: hidden; background: var(--surface-2); }
+    .vehicle-img-wrapper img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
+    .vehicle-card:hover .vehicle-img-wrapper img { transform: scale(1.04); }
+    .img-count {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(0,0,0,0.75); color: white; padding: 3px 9px;
+      border-radius: 6px; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; gap: 4px; backdrop-filter: blur(4px);
+    }
+    .vehicle-body { padding: 16px 18px; }
+    .vehicle-year-make { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--brand-light); margin-bottom: 2px; }
+    .vehicle-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .vehicle-specs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .spec-tag { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+    .vehicle-footer { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--border); }
+    .vehicle-price { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .vehicle-msrp { font-size: 12px; color: var(--text-dim); text-decoration: line-through; }
+    .vehicle-mileage { font-size: 12px; color: var(--text-muted); font-weight: 600; text-align: right; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.85); z-index: 300;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; animation: fadeIn 0.15s ease; backdrop-filter: blur(6px);
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-xl); max-width: 960px; width: 100%;
+      max-height: 90vh; overflow-y: auto; animation: slideUp 0.2s ease;
+      box-shadow: var(--shadow-lg);
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-close {
+      position: sticky; top: 0; float: right;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 18px; margin: 16px; z-index: 10;
+      transition: var(--transition);
+    }
+    .modal-close:hover { background: var(--brand); border-color: var(--brand); }
+    .modal-gallery { position: relative; width: 100%; height: 400px; overflow: hidden; background: #000; }
+    .modal-gallery img { width: 100%; height: 100%; object-fit: contain; }
+    .gallery-nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: rgba(0,0,0,0.6); color: white; border: none;
+      width: 44px; height: 44px; border-radius: 50%; font-size: 20px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: var(--transition); backdrop-filter: blur(4px);
+    }
+    .gallery-nav:hover { background: var(--brand); }
+    .gallery-nav.prev { left: 12px; }
+    .gallery-nav.next { right: 12px; }
+    .gallery-counter {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.7); color: white; padding: 5px 14px;
+      border-radius: 20px; font-size: 13px; font-weight: 700; backdrop-filter: blur(4px);
+    }
+    .gallery-thumbs { display: flex; gap: 5px; padding: 10px 16px; overflow-x: auto; background: var(--surface-2); }
+    .gallery-thumbs img { width: 68px; height: 48px; object-fit: cover; border-radius: 5px; cursor: pointer; border: 2px solid transparent; transition: var(--transition); opacity: 0.6; }
+    .gallery-thumbs img:hover, .gallery-thumbs img.active { border-color: var(--brand); opacity: 1; }
+    .modal-body { padding: 24px; }
+    .modal-year-make { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--brand-light); margin-bottom: 4px; }
+    .modal-title { font-size: 24px; font-weight: 800; line-height: 1.2; margin-bottom: 6px; }
+    .modal-vin { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; }
+    .modal-price-row { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; padding: 18px; background: var(--surface-2); border-radius: var(--radius-md); border: 1px solid var(--border); }
+    .modal-price { font-size: 34px; font-weight: 800; color: var(--accent); }
+    .modal-msrp { font-size: 17px; color: var(--text-dim); text-decoration: line-through; }
+    .modal-savings { background: var(--success); color: white; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .detail-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; }
+    .detail-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 2px; }
+    .detail-value { font-size: 14px; font-weight: 700; }
+    .detail-link { display: inline-block; margin-top: 18px; color: var(--brand-light); font-weight: 700; text-decoration: none; font-size: 14px; transition: var(--transition); }
+    .detail-link:hover { color: var(--accent); }
+
+    /* ── PAGINATION ── */
+    .pagination { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 20px 32px 40px; }
+    .page-btn {
+      background: var(--surface); border: 1.5px solid var(--border); color: var(--text);
+      padding: 7px 14px; border-radius: var(--radius-sm); font-weight: 700;
+      font-size: 13px; cursor: pointer; font-family: var(--font); transition: var(--transition);
+    }
+    .page-btn:hover { border-color: var(--brand); background: var(--surface-2); }
+    .page-btn.active { background: var(--brand); border-color: var(--brand); color: white; }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── MONITOR PAGE ── */
+    .monitor-layout { display: grid; grid-template-columns: 1fr 320px; gap: 0; min-height: calc(100vh - 80px); }
+    .monitor-main { padding: 20px 24px; overflow-y: auto; }
+    .monitor-sidebar { background: var(--surface); border-left: 1px solid var(--border); padding: 20px; overflow-y: auto; }
+
+    .log-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+    .log-toolbar .filter-chip {
+      padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      border: 1.5px solid var(--border); background: transparent; color: var(--text-muted);
+      cursor: pointer; font-family: var(--font); transition: var(--transition);
+    }
+    .log-toolbar .filter-chip:hover { border-color: var(--text-dim); color: var(--text); }
+    .log-toolbar .filter-chip.active { border-color: var(--brand); background: var(--brand-glow); color: var(--brand-light); }
+
+    .log-stream {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+    .log-stream-header {
+      padding: 12px 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 700;
+    }
+    .log-stream-header .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; margin-right: 8px; animation: pulse 1.5s infinite; }
+    .log-entries { max-height: 60vh; overflow-y: auto; font-family: var(--mono); font-size: 12px; }
+    .log-entry {
+      display: grid; grid-template-columns: 80px 60px 70px 1fr;
+      gap: 8px; padding: 7px 18px; border-bottom: 1px solid rgba(38,43,61,0.5);
+      align-items: start; transition: background 0.1s;
+    }
+    .log-entry:hover { background: var(--surface-2); }
+    .log-time { color: var(--text-dim); font-size: 11px; }
+    .log-level {
+      font-size: 10px; font-weight: 800; text-transform: uppercase;
+      padding: 2px 6px; border-radius: 4px; text-align: center; letter-spacing: 0.5px;
+    }
+    .log-level.info { background: var(--info-light); color: var(--info); }
+    .log-level.warn { background: var(--warn-light); color: var(--warn); }
+    .log-level.error { background: var(--error-light); color: var(--error); }
+    .log-level.success { background: var(--success-light); color: var(--success); }
+    .log-level.debug { background: rgba(255,255,255,0.05); color: var(--text-dim); }
+    .log-cat { color: var(--text-muted); font-size: 11px; font-weight: 600; }
+    .log-msg { color: var(--text); word-break: break-all; }
+
+    .scrape-panel { margin-bottom: 20px; }
+    .scrape-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px;
+    }
+    .scrape-card h4 { font-size: 14px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .progress-bar { width: 100%; height: 8px; background: var(--surface-3); border-radius: 4px; overflow: hidden; margin: 12px 0; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--brand), var(--accent)); border-radius: 4px; transition: width 0.5s ease; }
+    .progress-text { font-size: 12px; color: var(--text-muted); font-weight: 600; display: flex; justify-content: space-between; }
+
+    .scrape-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .scrape-stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 12px;
+    }
+    .scrape-stat .label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-dim); }
+    .scrape-stat .value { font-size: 18px; font-weight: 800; }
+
+    /* ── EMPTY / LOADING ── */
+    .loading-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 50vh; gap: 16px; }
+    .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 32px; text-align: center; }
+    .empty-state svg { color: var(--text-dim); margin-bottom: 16px; }
+    .empty-state h3 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+    .empty-state p { color: var(--text-muted); font-size: 14px; max-width: 460px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-area { margin-left: 0; }
+      .monitor-layout { grid-template-columns: 1fr; }
+      .monitor-sidebar { border-left: none; border-top: 1px solid var(--border); }
+      .vehicle-grid { grid-template-columns: 1fr; padding: 16px; }
+      .modal-gallery { height: 260px; }
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useRef } = React;
+    const API = window.location.origin + "/api";
+
+    // ─── Icons ───
+    const Icons = {
+      Car: (p) => <svg {...p} width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 17h14"/><path d="M5 17a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1l2-3h8l2 3h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/></svg>,
+      Monitor: (p) => <svg {...p} width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>,
+      Grid: (p) => <svg {...p} width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>,
+      Dashboard: (p) => <svg {...p} width={p.size||20} height={p.size||20} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>,
+      Search: (p) => <svg {...p} width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>,
+      Camera: (p) => <svg {...p} width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>,
+      ChevL: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>,
+      ChevR: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>,
+      Ext: () => <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
+      Play: (p) => <svg {...p} width={p.size||16} height={p.size||16} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+      Trash: (p) => <svg {...p} width={p.size||16} height={p.size||16} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+      Alert: (p) => <svg {...p} width={p.size||16} height={p.size||16} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+      Menu: (p) => <svg {...p} width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>,
+    };
+
+    // ─── Utility ───
+    const fmt$ = (p) => p ? "$" + p.toLocaleString() : "Call";
+    const fmtMi = (m) => m ? m.toLocaleString() + " mi" : "N/A";
+    const fmtTime = (iso) => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}); };
+    const fmtDate = (iso) => { if (!iso) return "Never"; return new Date(iso).toLocaleString(); };
+    const ago = (iso) => {
+      if (!iso) return "";
+      const s = Math.floor((Date.now() - new Date(iso))/1000);
+      if (s < 60) return s + "s ago";
+      if (s < 3600) return Math.floor(s/60) + "m ago";
+      return Math.floor(s/3600) + "h ago";
+    };
+
+    // ─── Vehicle Card ───
+    function VehicleCard({ vehicle, onClick }) {
+      const img = (vehicle.images && vehicle.images[0]) || vehicle.thumbnail || "";
+      return (
+        <div className="vehicle-card" onClick={() => onClick(vehicle)}>
+          <div className="vehicle-img-wrapper">
+            {img ? <img src={img} alt={vehicle.raw_title} loading="lazy" /> : <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100%",color:"var(--text-dim)"}}><Icons.Car size={32}/></div>}
+            {vehicle.image_count > 0 && <div className="img-count"><Icons.Camera/> {vehicle.image_count}</div>}
+          </div>
+          <div className="vehicle-body">
+            <div className="vehicle-year-make">{vehicle.year} {vehicle.make}</div>
+            <div className="vehicle-title">{vehicle.model} {vehicle.trim}</div>
+            <div className="vehicle-specs">
+              {vehicle.drivetrain && <span className="spec-tag">{vehicle.drivetrain}</span>}
+              {vehicle.body_style && <span className="spec-tag">{vehicle.body_style}</span>}
+              {vehicle.fuel_type && <span className="spec-tag">{vehicle.fuel_type}</span>}
+            </div>
+            <div className="vehicle-footer">
+              <div>
+                <div className="vehicle-price">{fmt$(vehicle.price)}</div>
+                {vehicle.msrp && vehicle.msrp > (vehicle.price||0) && <div className="vehicle-msrp">{fmt$(vehicle.msrp)}</div>}
+              </div>
+              <div className="vehicle-mileage">{fmtMi(vehicle.mileage)}</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Vehicle Modal ───
+    function VehicleModal({ vehicle, onClose }) {
+      const [idx, setIdx] = useState(0);
+      const imgs = vehicle.images || [];
+      useEffect(() => {
+        const h = (e) => { if (e.key==="Escape") onClose(); if (e.key==="ArrowLeft") setIdx(i=>Math.max(0,i-1)); if (e.key==="ArrowRight") setIdx(i=>Math.min(imgs.length-1,i+1)); };
+        document.addEventListener("keydown", h); return () => document.removeEventListener("keydown", h);
+      }, [imgs.length]);
+
+      const details = [
+        {l:"Year",v:vehicle.year},{l:"Make",v:vehicle.make},{l:"Model",v:vehicle.model},{l:"Trim",v:vehicle.trim},
+        {l:"Body Style",v:vehicle.body_style},{l:"Drivetrain",v:vehicle.drivetrain},{l:"Engine",v:vehicle.engine},
+        {l:"Transmission",v:vehicle.transmission},{l:"Fuel Type",v:vehicle.fuel_type},{l:"Mileage",v:fmtMi(vehicle.mileage)},
+        {l:"Exterior",v:vehicle.exterior_color},{l:"Interior",v:vehicle.interior_color},
+        {l:"MPG City",v:vehicle.mpg_city},{l:"MPG Hwy",v:vehicle.mpg_highway},
+        {l:"VIN",v:vehicle.vin},{l:"Stock #",v:vehicle.stock},{l:"Location",v:vehicle.location},
+      ].filter(d=>d.v);
+
+      return (
+        <div className="modal-overlay" onClick={onClose}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <button className="modal-close" onClick={onClose}>&#x2715;</button>
+            {imgs.length > 0 && <>
+              <div className="modal-gallery">
+                <img src={imgs[idx]} alt={`Photo ${idx+1}`}/>
+                {imgs.length > 1 && <>
+                  <button className="gallery-nav prev" onClick={()=>setIdx(Math.max(0,idx-1))}><Icons.ChevL/></button>
+                  <button className="gallery-nav next" onClick={()=>setIdx(Math.min(imgs.length-1,idx+1))}><Icons.ChevR/></button>
+                  <div className="gallery-counter">{idx+1} / {imgs.length}</div>
+                </>}
+              </div>
+              {imgs.length > 1 && <div className="gallery-thumbs">{imgs.map((s,i)=><img key={i} src={s} className={i===idx?"active":""} onClick={()=>setIdx(i)} loading="lazy"/>)}</div>}
+            </>}
+            <div className="modal-body">
+              <div className="modal-year-make">{vehicle.year} {vehicle.make}</div>
+              <div className="modal-title">{vehicle.model} {vehicle.trim}</div>
+              <div className="modal-vin">VIN: {vehicle.vin} &nbsp;|&nbsp; Stock: {vehicle.stock}</div>
+              <div className="modal-price-row">
+                <div className="modal-price">{fmt$(vehicle.price)}</div>
+                {vehicle.msrp && vehicle.msrp > (vehicle.price||0) && <>
+                  <div className="modal-msrp">{fmt$(vehicle.msrp)}</div>
+                  <div className="modal-savings">Save {fmt$(vehicle.msrp - vehicle.price)}</div>
+                </>}
+              </div>
+              <div className="detail-grid">{details.map(d=><div className="detail-item" key={d.l}><div className="detail-label">{d.l}</div><div className="detail-value">{d.v}</div></div>)}</div>
+              {vehicle.url && <a href={vehicle.url} target="_blank" rel="noopener noreferrer" className="detail-link">View on Automotive Avenues <Icons.Ext/></a>}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════
+    // ─── MONITOR PAGE ───
+    // ═══════════════════════════════════════════
+    function MonitorPage({ scrapeStatus, onScrape }) {
+      const [logs, setLogs] = useState([]);
+      const [filter, setFilter] = useState("");
+      const [catFilter, setCatFilter] = useState("");
+      const [autoScroll, setAutoScroll] = useState(true);
+      const logRef = useRef(null);
+      const pollRef = useRef(null);
+
+      // Scrape config form
+      const [cfgOpen, setCfgOpen] = useState(false);
+      const [cfg, setCfg] = useState({
+        query:"", make:"", model:"", yearMin:"", yearMax:"",
+        priceMin:"", priceMax:"", bodyStyle:"", drivetrain:"",
+        fuelType:"", location:"", limit:"", startPage:"", maxPages:"",
+        append: false, noImages: false, thumbOnly: false,
+      });
+      const updateCfg = (k,v) => setCfg(prev=>({...prev,[k]:v}));
+
+      const fetchLogs = async () => {
+        try {
+          const params = new URLSearchParams({ limit: 300 });
+          if (filter) params.set("level", filter);
+          if (catFilter) params.set("category", catFilter);
+          const r = await fetch(`${API}/logs?${params}`);
+          const d = await r.json();
+          setLogs(d.logs || []);
+        } catch (e) {}
+      };
+
+      useEffect(() => {
+        fetchLogs();
+        pollRef.current = setInterval(fetchLogs, 2000);
+        return () => clearInterval(pollRef.current);
+      }, [filter, catFilter]);
+
+      useEffect(() => {
+        if (autoScroll && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+      }, [logs, autoScroll]);
+
+      const clearLogs = async () => {
+        await fetch(`${API}/logs`, { method: "DELETE" });
+        setLogs([]);
+      };
+
+      const handleRunScrape = () => {
+        // Build params — only include non-empty
+        const p = {};
+        if (cfg.query)    p.query = cfg.query;
+        if (cfg.make)     p.make = cfg.make;
+        if (cfg.model)    p.model = cfg.model;
+        if (cfg.yearMin)  p.yearMin = parseInt(cfg.yearMin);
+        if (cfg.yearMax)  p.yearMax = parseInt(cfg.yearMax);
+        if (cfg.priceMin) p.priceMin = parseInt(cfg.priceMin);
+        if (cfg.priceMax) p.priceMax = parseInt(cfg.priceMax);
+        if (cfg.bodyStyle) p.bodyStyle = cfg.bodyStyle;
+        if (cfg.drivetrain) p.drivetrain = cfg.drivetrain;
+        if (cfg.fuelType) p.fuelType = cfg.fuelType;
+        if (cfg.location) p.location = cfg.location;
+        if (cfg.limit)    p.limit = parseInt(cfg.limit);
+        if (cfg.startPage) p.startPage = parseInt(cfg.startPage);
+        if (cfg.maxPages) p.maxPages = parseInt(cfg.maxPages);
+        if (cfg.append)   p.append = true;
+        if (cfg.noImages) p.noImages = true;
+        if (cfg.thumbOnly) p.thumbOnly = true;
+        onScrape(p);
+      };
+
+      const resetCfg = () => setCfg({
+        query:"", make:"", model:"", yearMin:"", yearMax:"",
+        priceMin:"", priceMax:"", bodyStyle:"", drivetrain:"",
+        fuelType:"", location:"", limit:"", startPage:"", maxPages:"",
+        append: false, noImages: false, thumbOnly: false,
+      });
+
+      const ss = scrapeStatus || {};
+      const pct = ss.progress && ss.progress.total > 0 ? Math.round((ss.progress.current / ss.progress.total) * 100) : 0;
+      const errCount = logs.filter(l => l.level === "error" || l.level === "warn").length;
+      const hasFilters = Object.entries(cfg).some(([k,v]) => v && k !== "append" && k !== "noImages" && k !== "thumbOnly");
+
+      // Input style helper
+      const inputSt = {background:"var(--surface)",border:"1.5px solid var(--border)",color:"var(--text)",padding:"8px 12px",borderRadius:"8px",fontSize:"13px",fontWeight:600,fontFamily:"var(--font)",width:"100%",outline:"none",transition:"var(--transition)"};
+      const labelSt = {fontSize:"10px",fontWeight:700,textTransform:"uppercase",letterSpacing:"1px",color:"var(--text-dim)",marginBottom:"4px",display:"block"};
+
+      return (
+        <>
+          <div className="page-header">
+            <div>
+              <h2>Monitor</h2>
+              <p>Live logs, scrape progress, and error tracking</p>
+            </div>
+            <div className="header-actions">
+              <button className="btn btn-outline btn-sm" onClick={clearLogs}><Icons.Trash size={14}/> Clear Logs</button>
+              <button className="btn btn-primary" onClick={handleRunScrape} disabled={ss.status === "running"}>
+                <Icons.Play size={14}/> {ss.status === "running" ? "Scraping..." : hasFilters ? "Run with Filters" : "Run Full Scrape"}
+              </button>
+            </div>
+          </div>
+
+          <div className="monitor-layout">
+            <div className="monitor-main">
+              {/* Log Toolbar */}
+              <div className="log-toolbar">
+                <span style={{fontSize:"12px",fontWeight:700,color:"var(--text-dim)",marginRight:"4px"}}>LEVEL:</span>
+                {["","info","warn","error","success","debug"].map(l => (
+                  <button key={l} className={`filter-chip ${filter===l?"active":""}`} onClick={()=>setFilter(l)}>
+                    {l || "All"}
+                  </button>
+                ))}
+                <span style={{fontSize:"12px",fontWeight:700,color:"var(--text-dim)",marginLeft:"12px",marginRight:"4px"}}>SOURCE:</span>
+                {["","scrape","server","api","inventory"].map(c => (
+                  <button key={c} className={`filter-chip ${catFilter===c?"active":""}`} onClick={()=>setCatFilter(c)}>
+                    {c || "All"}
+                  </button>
+                ))}
+                <label style={{marginLeft:"auto",fontSize:"12px",color:"var(--text-muted)",display:"flex",alignItems:"center",gap:"6px",cursor:"pointer"}}>
+                  <input type="checkbox" checked={autoScroll} onChange={e=>setAutoScroll(e.target.checked)} style={{accentColor:"var(--brand)"}}/>
+                  Auto-scroll
+                </label>
+              </div>
+
+              {/* Log Stream */}
+              <div className="log-stream">
+                <div className="log-stream-header">
+                  <span><span className="live-dot"></span> Live Log Stream</span>
+                  <span style={{color:"var(--text-dim)"}}>{logs.length} entries</span>
+                </div>
+                <div className="log-entries" ref={logRef}>
+                  {logs.length === 0 ? (
+                    <div style={{padding:"40px",textAlign:"center",color:"var(--text-dim)"}}>
+                      No log entries yet. Run the scraper or interact with the API to generate logs.
+                    </div>
+                  ) : logs.map(log => (
+                    <div className="log-entry" key={log.id}>
+                      <span className="log-time">{fmtTime(log.timestamp)}</span>
+                      <span className={`log-level ${log.level}`}>{log.level}</span>
+                      <span className="log-cat">{log.category}</span>
+                      <span className="log-msg">{log.message}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Sidebar */}
+            <div className="monitor-sidebar">
+
+              {/* ── SCRAPE CONFIG PANEL ── */}
+              <div className="scrape-panel" style={{marginBottom:"16px"}}>
+                <div className="scrape-card">
+                  <h4 style={{cursor:"pointer",userSelect:"none"}} onClick={()=>setCfgOpen(!cfgOpen)}>
+                    <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" style={{transition:"transform 0.2s",transform:cfgOpen?"rotate(90deg)":"rotate(0)"}}><path d="M9 18l6-6-6-6"/></svg>
+                    Scrape Configuration
+                    {hasFilters && <span style={{background:"var(--accent)",color:"#000",padding:"1px 8px",borderRadius:"10px",fontSize:"10px",fontWeight:800,marginLeft:"auto"}}>FILTERED</span>}
+                  </h4>
+
+                  {cfgOpen && (
+                    <div style={{marginTop:"14px",display:"flex",flexDirection:"column",gap:"10px"}}>
+                      {/* Search query */}
+                      <div><label style={labelSt}>Search Query</label><input style={inputSt} placeholder='e.g. "leather sunroof"' value={cfg.query} onChange={e=>updateCfg("query",e.target.value)}/></div>
+
+                      {/* Make / Model row */}
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
+                        <div><label style={labelSt}>Make</label><input style={inputSt} placeholder="BMW" value={cfg.make} onChange={e=>updateCfg("make",e.target.value)}/></div>
+                        <div><label style={labelSt}>Model</label><input style={inputSt} placeholder="3 Series" value={cfg.model} onChange={e=>updateCfg("model",e.target.value)}/></div>
+                      </div>
+
+                      {/* Year range */}
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
+                        <div><label style={labelSt}>Year Min</label><input style={inputSt} type="number" placeholder="2020" value={cfg.yearMin} onChange={e=>updateCfg("yearMin",e.target.value)}/></div>
+                        <div><label style={labelSt}>Year Max</label><input style={inputSt} type="number" placeholder="2025" value={cfg.yearMax} onChange={e=>updateCfg("yearMax",e.target.value)}/></div>
+                      </div>
+
+                      {/* Price range */}
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
+                        <div><label style={labelSt}>Price Min ($)</label><input style={inputSt} type="number" placeholder="10000" value={cfg.priceMin} onChange={e=>updateCfg("priceMin",e.target.value)}/></div>
+                        <div><label style={labelSt}>Price Max ($)</label><input style={inputSt} type="number" placeholder="50000" value={cfg.priceMax} onChange={e=>updateCfg("priceMax",e.target.value)}/></div>
+                      </div>
+
+                      {/* Body / Drivetrain */}
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
+                        <div><label style={labelSt}>Body Style</label>
+                          <select style={{...inputSt,cursor:"pointer"}} value={cfg.bodyStyle} onChange={e=>updateCfg("bodyStyle",e.target.value)}>
+                            <option value="">Any</option>
+                            <option value="Cars">Cars</option>
+                            <option value="SUVs">SUVs</option>
+                            <option value="Trucks">Trucks</option>
+                            <option value="Vans">Vans</option>
+                            <option value="Convertibles">Convertibles</option>
+                            <option value="Coupes">Coupes</option>
+                            <option value="Wagons">Wagons</option>
+                          </select>
+                        </div>
+                        <div><label style={labelSt}>Drivetrain</label>
+                          <select style={{...inputSt,cursor:"pointer"}} value={cfg.drivetrain} onChange={e=>updateCfg("drivetrain",e.target.value)}>
+                            <option value="">Any</option>
+                            <option value="AWD">AWD</option>
+                            <option value="4WD">4WD</option>
+                            <option value="FWD">FWD</option>
+                            <option value="RWD">RWD</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Fuel Type */}
+                      <div><label style={labelSt}>Fuel Type</label>
+                        <select style={{...inputSt,cursor:"pointer"}} value={cfg.fuelType} onChange={e=>updateCfg("fuelType",e.target.value)}>
+                          <option value="">Any</option>
+                          <option value="Gasoline">Gasoline</option>
+                          <option value="Diesel">Diesel</option>
+                          <option value="Electric">Electric</option>
+                          <option value="Hybrid">Hybrid</option>
+                          <option value="Plug-In Hybrid">Plug-In Hybrid</option>
+                        </select>
+                      </div>
+
+                      {/* Pagination */}
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px"}}>
+                        <div><label style={labelSt}>Limit</label><input style={inputSt} type="number" placeholder="All" value={cfg.limit} onChange={e=>updateCfg("limit",e.target.value)}/></div>
+                        <div><label style={labelSt}>Start Page</label><input style={inputSt} type="number" placeholder="0" value={cfg.startPage} onChange={e=>updateCfg("startPage",e.target.value)}/></div>
+                        <div><label style={labelSt}>Max Pages</label><input style={inputSt} type="number" placeholder="All" value={cfg.maxPages} onChange={e=>updateCfg("maxPages",e.target.value)}/></div>
+                      </div>
+
+                      {/* Checkboxes */}
+                      <div style={{display:"flex",flexWrap:"wrap",gap:"14px",fontSize:"12px",fontWeight:600,color:"var(--text-muted)"}}>
+                        <label style={{display:"flex",alignItems:"center",gap:"6px",cursor:"pointer"}}>
+                          <input type="checkbox" checked={cfg.append} onChange={e=>updateCfg("append",e.target.checked)} style={{accentColor:"var(--brand)"}}/>
+                          Append to existing
+                        </label>
+                        <label style={{display:"flex",alignItems:"center",gap:"6px",cursor:"pointer"}}>
+                          <input type="checkbox" checked={cfg.noImages} onChange={e=>updateCfg("noImages",e.target.checked)} style={{accentColor:"var(--brand)"}}/>
+                          Skip images
+                        </label>
+                        <label style={{display:"flex",alignItems:"center",gap:"6px",cursor:"pointer"}}>
+                          <input type="checkbox" checked={cfg.thumbOnly} onChange={e=>updateCfg("thumbOnly",e.target.checked)} style={{accentColor:"var(--brand)"}}/>
+                          Thumbnails only
+                        </label>
+                      </div>
+
+                      {/* Actions */}
+                      <div style={{display:"flex",gap:"8px",marginTop:"4px"}}>
+                        <button className="btn btn-primary btn-sm" style={{flex:1}} onClick={handleRunScrape} disabled={ss.status==="running"}>
+                          <Icons.Play size={13}/> {ss.status==="running" ? "Running..." : "Start Scrape"}
+                        </button>
+                        <button className="btn btn-ghost btn-sm" onClick={resetCfg}>Reset</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* ── SCRAPE STATUS PANEL ── */}
+              <div className="scrape-panel">
+                <div className="scrape-card">
+                  <h4>
+                    <span className={`status-dot ${ss.status||"idle"}`}></span>
+                    Scraper Status
+                  </h4>
+
+                  {ss.status === "running" ? (
+                    <>
+                      <div style={{fontSize:"13px",color:"var(--text-muted)",marginBottom:"8px"}}>
+                        Phase: <strong style={{color:"var(--text)"}}>{(ss.progress?.phase||"starting").replace(/_/g," ")}</strong>
+                      </div>
+                      <div className="progress-bar"><div className="progress-fill" style={{width: pct+"%"}}></div></div>
+                      <div className="progress-text"><span>{ss.progress?.current || 0} / {ss.progress?.total || "?"}</span><span>{pct}%</span></div>
+                      {/* Show active filters if any */}
+                      {ss.filters && Object.keys(ss.filters).length > 0 && (
+                        <div style={{marginTop:"10px",fontSize:"11px",color:"var(--text-dim)"}}>
+                          Filters: {Object.entries(ss.filters).filter(([k,v])=>v && v!==false).map(([k,v])=>`${k}=${v}`).join(", ")}
+                        </div>
+                      )}
+                    </>
+                  ) : ss.status === "done" ? (
+                    <div style={{fontSize:"13px",color:"var(--success)"}}>
+                      Completed {ago(ss.finishedAt)}
+                    </div>
+                  ) : ss.status === "error" ? (
+                    <div style={{fontSize:"13px",color:"var(--error)"}}>
+                      Failed {ago(ss.finishedAt)}
+                    </div>
+                  ) : (
+                    <div style={{fontSize:"13px",color:"var(--text-dim)"}}>
+                      Idle — ready to scrape
+                    </div>
+                  )}
+
+                  <div className="scrape-stats">
+                    <div className="scrape-stat"><div className="label">Started</div><div className="value" style={{fontSize:"13px",color:"var(--text-muted)"}}>{ss.startedAt ? fmtDate(ss.startedAt) : "—"}</div></div>
+                    <div className="scrape-stat"><div className="label">Finished</div><div className="value" style={{fontSize:"13px",color:"var(--text-muted)"}}>{ss.finishedAt ? fmtDate(ss.finishedAt) : "—"}</div></div>
+                    {ss.lastResult && <>
+                      <div className="scrape-stat"><div className="label">Vehicles</div><div className="value" style={{color:"var(--brand-light)"}}>{ss.lastResult.vehicles}</div></div>
+                      <div className="scrape-stat"><div className="label">Images</div><div className="value" style={{color:"var(--accent)"}}>{ss.lastResult.images?.toLocaleString()}</div></div>
+                    </>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Errors */}
+              <h4 style={{fontSize:"13px",fontWeight:800,marginBottom:"10px",display:"flex",alignItems:"center",gap:"8px"}}>
+                <Icons.Alert size={16} style={{color:"var(--error)"}}/> Errors & Warnings
+                {errCount > 0 && <span style={{background:"var(--error)",color:"white",padding:"1px 8px",borderRadius:"10px",fontSize:"11px"}}>{errCount}</span>}
+              </h4>
+              <div style={{display:"flex",flexDirection:"column",gap:"6px"}}>
+                {logs.filter(l=>l.level==="error"||l.level==="warn").slice(-10).map(l => (
+                  <div key={l.id} style={{background:"var(--surface-2)",border:"1px solid var(--border)",borderRadius:"8px",padding:"10px 12px",fontSize:"12px"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:"4px"}}>
+                      <span className={`log-level ${l.level}`}>{l.level}</span>
+                      <span style={{fontSize:"10px",color:"var(--text-dim)"}}>{fmtTime(l.timestamp)}</span>
+                    </div>
+                    <div style={{fontFamily:"var(--mono)",color:"var(--text-muted)",wordBreak:"break-all"}}>{l.message}</div>
+                  </div>
+                ))}
+                {errCount === 0 && <div style={{fontSize:"12px",color:"var(--text-dim)",padding:"20px",textAlign:"center"}}>No errors detected</div>}
+              </div>
+
+              {/* Scraper Output Tail */}
+              {ss.output && ss.output.length > 0 && (
+                <div style={{marginTop:"20px"}}>
+                  <h4 style={{fontSize:"13px",fontWeight:800,marginBottom:"10px"}}>Scraper Output (tail)</h4>
+                  <div style={{background:"var(--bg)",border:"1px solid var(--border)",borderRadius:"8px",padding:"12px",maxHeight:"200px",overflowY:"auto",fontFamily:"var(--mono)",fontSize:"11px",color:"var(--text-muted)",lineHeight:"1.7"}}>
+                    {ss.output.slice(-15).map((line,i) => <div key={i}>{line}</div>)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    // ═══════════════════════════════════════════
+    // ─── INVENTORY PAGE ───
+    // ═══════════════════════════════════════════
+    function InventoryPage({ scrapeStatus, onScrape }) {
+      const [vehicles, setVehicles] = useState([]);
+      const [stats, setStats] = useState(null);
+      const [filters, setFilters] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [selected, setSelected] = useState(null);
+      const [search, setSearch] = useState("");
+      const [make, setMake] = useState("");
+      const [bodyStyle, setBodyStyle] = useState("");
+      const [drivetrain, setDrivetrain] = useState("");
+      const [sort, setSort] = useState("price_asc");
+      const [page, setPage] = useState(1);
+      const [totalPages, setTotalPages] = useState(1);
+      const [totalVehicles, setTotalVehicles] = useState(0);
+      const searchTO = useRef(null);
+
+      const fetchInv = useCallback(async () => {
+        setLoading(true);
+        try {
+          const p = new URLSearchParams({ page, per_page: 20, sort });
+          if (search) p.set("search", search);
+          if (make) p.set("make", make);
+          if (bodyStyle) p.set("body_style", bodyStyle);
+          if (drivetrain) p.set("drivetrain", drivetrain);
+          const r = await fetch(`${API}/inventory?${p}`);
+          const d = await r.json();
+          setVehicles(d.vehicles || []);
+          setTotalPages(d.total_pages || 1);
+          setTotalVehicles(d.total_vehicles || 0);
+        } catch (e) {}
+        setLoading(false);
+      }, [page, sort, search, make, bodyStyle, drivetrain]);
+
+      const fetchMeta = async () => {
+        try {
+          const [sR, fR] = await Promise.all([fetch(`${API}/stats`), fetch(`${API}/filters`)]);
+          setStats(await sR.json());
+          setFilters(await fR.json());
+        } catch (e) {}
+      };
+
+      useEffect(() => { fetchMeta(); }, []);
+      useEffect(() => { fetchInv(); }, [fetchInv]);
+
+      const scraping = scrapeStatus?.status === "running";
+      const isEmpty = !loading && totalVehicles === 0 && !search && !make && !bodyStyle && !drivetrain;
+
+      return (
+        <>
+          <div className="page-header">
+            <div>
+              <h2>Inventory</h2>
+              <p>{stats && stats.total > 0 ? `${stats.total} vehicles with ${(stats.total_images||0).toLocaleString()} photos` : "Browse all scraped vehicles"}</p>
+            </div>
+            <div className="header-actions">
+              {stats && stats.scraped_at && <span style={{fontSize:"12px",color:"var(--text-dim)"}}>Updated {ago(stats.scraped_at)}</span>}
+              <button className="btn btn-primary btn-sm" onClick={onScrape} disabled={scraping}>
+                {scraping ? "Scraping..." : "Re-Scrape"}
+              </button>
+            </div>
+          </div>
+
+          {/* Stats */}
+          {stats && stats.total > 0 && (
+            <div className="stats-bar">
+              <div className="stat-card"><div className="stat-label">Vehicles</div><div className="stat-value brand">{stats.total}</div></div>
+              <div className="stat-card"><div className="stat-label">Avg Price</div><div className="stat-value accent">{fmt$(stats.avg_price)}</div></div>
+              <div className="stat-card"><div className="stat-label">Price Range</div><div className="stat-value" style={{fontSize:"18px"}}>{fmt$(stats.min_price)} — {fmt$(stats.max_price)}</div></div>
+              <div className="stat-card"><div className="stat-label">Photos</div><div className="stat-value">{(stats.total_images||0).toLocaleString()}</div></div>
+              <div className="stat-card"><div className="stat-label">Makes</div><div className="stat-value">{stats.makes_count}</div></div>
+            </div>
+          )}
+
+          {/* Toolbar */}
+          <div className="toolbar">
+            <div className="search-box">
+              <Icons.Search />
+              <input type="text" placeholder="Search make, model, VIN..." onChange={e => { clearTimeout(searchTO.current); const v=e.target.value; searchTO.current=setTimeout(()=>{setSearch(v);setPage(1);},350); }}/>
+            </div>
+            {filters && <>
+              <select className="filter-select" value={make} onChange={e=>{setMake(e.target.value);setPage(1);}}>
+                <option value="">All Makes</option>
+                {filters.makes.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <select className="filter-select" value={bodyStyle} onChange={e=>{setBodyStyle(e.target.value);setPage(1);}}>
+                <option value="">All Types</option>
+                {filters.body_styles.map(b => <option key={b} value={b}>{b}</option>)}
+              </select>
+              <select className="filter-select" value={drivetrain} onChange={e=>{setDrivetrain(e.target.value);setPage(1);}}>
+                <option value="">All Drivetrains</option>
+                {filters.drivetrains.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </>}
+            <select className="filter-select" value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="year_desc">Newest First</option>
+              <option value="year_asc">Oldest First</option>
+              <option value="mileage_asc">Lowest Mileage</option>
+            </select>
+            <div className="result-count"><strong>{totalVehicles}</strong> results</div>
+          </div>
+
+          {/* Grid */}
+          {loading ? (
+            <div className="loading-screen"><div className="spinner"></div><p style={{color:"var(--text-muted)",fontWeight:600}}>Loading...</p></div>
+          ) : isEmpty ? (
+            <div className="empty-state">
+              <Icons.Car size={48}/>
+              <h3>{scraping ? "Scraping in Progress..." : "No Inventory Data Yet"}</h3>
+              {scraping ? (
+                <><div className="spinner" style={{marginTop:16}}></div><p style={{marginTop:12}}>Fetching all vehicles and photos...</p></>
+              ) : (
+                <>
+                  <p style={{marginBottom:20}}>Run the scraper to fetch all 1,000+ vehicles with every photo from Automotive Avenues NJ.</p>
+                  <button className="btn btn-primary" onClick={onScrape} style={{fontSize:15,padding:"12px 28px"}}><Icons.Play size={16}/> Scrape All Vehicles Now</button>
+                  <p style={{color:"var(--text-dim)",fontSize:12,marginTop:14}}>Or run from terminal: <code style={{background:"var(--surface-2)",padding:"2px 8px",borderRadius:4,fontFamily:"var(--mono)"}}>python scraper/scraper.py</code></p>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="vehicle-grid">{vehicles.map((v,i) => <VehicleCard key={v.vin||i} vehicle={v} onClick={setSelected}/>)}</div>
+              {totalPages > 1 && (
+                <div className="pagination">
+                  <button className="page-btn" onClick={()=>setPage(1)} disabled={page===1}>First</button>
+                  <button className="page-btn" onClick={()=>setPage(page-1)} disabled={page===1}><Icons.ChevL/></button>
+                  {Array.from({length:Math.min(5,totalPages)}, (_,i) => {
+                    const start = Math.max(1,Math.min(page-2,totalPages-4));
+                    const p = start+i;
+                    return p <= totalPages ? <button key={p} className={`page-btn ${p===page?"active":""}`} onClick={()=>setPage(p)}>{p}</button> : null;
+                  })}
+                  <button className="page-btn" onClick={()=>setPage(page+1)} disabled={page===totalPages}><Icons.ChevR/></button>
+                  <button className="page-btn" onClick={()=>setPage(totalPages)} disabled={page===totalPages}>Last</button>
+                </div>
+              )}
+            </>
+          )}
+
+          {selected && <VehicleModal vehicle={selected} onClose={()=>setSelected(null)}/>}
+        </>
+      );
+    }
+
+    // ═══════════════════════════════════════════
+    // ─── DASHBOARD PAGE ───
+    // ═══════════════════════════════════════════
+    function DashboardPage({ stats, scrapeStatus, onScrape }) {
+      const topMakes = stats?.top_makes || [];
+      const ss = scrapeStatus || {};
+
+      return (
+        <>
+          <div className="page-header">
+            <div>
+              <h2>Dashboard</h2>
+              <p>Overview of your Automotive Avenues scraper</p>
+            </div>
+            <div className="header-actions">
+              <button className="btn btn-primary" onClick={onScrape} disabled={ss.status==="running"}>
+                <Icons.Play size={14}/> {ss.status==="running" ? "Scraping..." : "Run Scraper"}
+              </button>
+            </div>
+          </div>
+
+          <div className="stats-bar">
+            <div className="stat-card"><div className="stat-label">Total Vehicles</div><div className="stat-value brand">{stats?.total || 0}</div></div>
+            <div className="stat-card"><div className="stat-label">Total Photos</div><div className="stat-value accent">{(stats?.total_images||0).toLocaleString()}</div></div>
+            <div className="stat-card"><div className="stat-label">Avg Price</div><div className="stat-value">{fmt$(stats?.avg_price)}</div></div>
+            <div className="stat-card"><div className="stat-label">Price Range</div><div className="stat-value" style={{fontSize:"18px"}}>{fmt$(stats?.min_price)} — {fmt$(stats?.max_price)}</div></div>
+            <div className="stat-card"><div className="stat-label">Makes</div><div className="stat-value success">{stats?.makes_count || 0}</div></div>
+            <div className="stat-card"><div className="stat-label">Last Scraped</div><div className="stat-value" style={{fontSize:"14px",color:"var(--text-muted)"}}>{stats?.scraped_at ? fmtDate(stats.scraped_at) : "Never"}</div></div>
+          </div>
+
+          <div style={{padding:"20px 32px",display:"grid",gridTemplateColumns:"1fr 1fr",gap:"20px"}}>
+            {/* Top Makes */}
+            <div style={{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius-lg)",padding:"24px"}}>
+              <h3 style={{fontSize:"15px",fontWeight:800,marginBottom:"16px"}}>Top Makes</h3>
+              {topMakes.length === 0 ? (
+                <div style={{color:"var(--text-dim)",fontSize:"13px"}}>No data yet</div>
+              ) : topMakes.map((m,i) => {
+                const maxCount = topMakes[0]?.count || 1;
+                return (
+                  <div key={m.name} style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"10px"}}>
+                    <span style={{width:"24px",fontSize:"13px",fontWeight:700,color:"var(--text-dim)",textAlign:"right"}}>{i+1}</span>
+                    <span style={{width:"80px",fontSize:"13px",fontWeight:700}}>{m.name}</span>
+                    <div style={{flex:1,height:"8px",background:"var(--surface-2)",borderRadius:"4px",overflow:"hidden"}}>
+                      <div style={{width:`${(m.count/maxCount)*100}%`,height:"100%",background:`linear-gradient(90deg, var(--brand), var(--accent))`,borderRadius:"4px",transition:"width 0.5s"}}></div>
+                    </div>
+                    <span style={{fontSize:"13px",fontWeight:700,color:"var(--text-muted)",width:"40px",textAlign:"right"}}>{m.count}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Scraper Status Card */}
+            <div style={{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:"var(--radius-lg)",padding:"24px"}}>
+              <h3 style={{fontSize:"15px",fontWeight:800,marginBottom:"16px",display:"flex",alignItems:"center",gap:"8px"}}>
+                <span className={`status-dot ${ss.status||"idle"}`}></span> Scraper Status
+              </h3>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>
+                <div className="scrape-stat"><div className="label">Status</div><div className="value" style={{fontSize:"14px",color:ss.status==="running"?"var(--accent)":ss.status==="done"?"var(--success)":ss.status==="error"?"var(--error)":"var(--text-dim)",textTransform:"capitalize"}}>{ss.status||"idle"}</div></div>
+                <div className="scrape-stat"><div className="label">Phase</div><div className="value" style={{fontSize:"14px",color:"var(--text-muted)"}}>{(ss.progress?.phase||"—").replace(/_/g," ")}</div></div>
+                <div className="scrape-stat"><div className="label">Started</div><div className="value" style={{fontSize:"12px",color:"var(--text-muted)"}}>{ss.startedAt ? fmtDate(ss.startedAt) : "—"}</div></div>
+                <div className="scrape-stat"><div className="label">Finished</div><div className="value" style={{fontSize:"12px",color:"var(--text-muted)"}}>{ss.finishedAt ? fmtDate(ss.finishedAt) : "—"}</div></div>
+              </div>
+              {ss.status === "running" && ss.progress?.total > 0 && (
+                <div style={{marginTop:"14px"}}>
+                  <div className="progress-bar"><div className="progress-fill" style={{width: `${Math.round((ss.progress.current/ss.progress.total)*100)}%`}}></div></div>
+                  <div className="progress-text"><span>{ss.progress.current} / {ss.progress.total}</span><span>{Math.round((ss.progress.current/ss.progress.total)*100)}%</span></div>
+                </div>
+              )}
+              {!stats?.total && ss.status !== "running" && (
+                <div style={{marginTop:"20px",textAlign:"center"}}>
+                  <p style={{color:"var(--text-dim)",fontSize:"13px",marginBottom:"12px"}}>No data yet. Run the scraper to get started.</p>
+                  <button className="btn btn-primary" onClick={onScrape}><Icons.Play size={14}/> Scrape Now</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    // ═══════════════════════════════════════════
+    // ─── APP (Router + Sidebar) ───
+    // ═══════════════════════════════════════════
+    function App() {
+      const [page, setPage] = useState(() => {
+        const p = window.location.pathname;
+        if (p.startsWith("/monitor")) return "monitor";
+        if (p.startsWith("/inventory")) return "inventory";
+        return "dashboard";
+      });
+      const [stats, setStats] = useState(null);
+      const [scrapeStatus, setScrapeStatus] = useState({});
+      const [mobileOpen, setMobileOpen] = useState(false);
+
+      const fetchStats = async () => { try { setStats(await (await fetch(`${API}/stats`)).json()); } catch(e){} };
+      const fetchScrapeStatus = async () => { try { setScrapeStatus(await (await fetch(`${API}/scrape/status`)).json()); } catch(e){} };
+
+      useEffect(() => {
+        fetchStats();
+        fetchScrapeStatus();
+        const i = setInterval(() => { fetchStats(); fetchScrapeStatus(); }, 4000);
+        return () => clearInterval(i);
+      }, []);
+
+      const navigate = (p) => {
+        setPage(p);
+        const path = p === "dashboard" ? "/" : `/${p}`;
+        window.history.pushState({}, "", path);
+        setMobileOpen(false);
+      };
+
+      useEffect(() => {
+        const handler = () => {
+          const p = window.location.pathname;
+          if (p.startsWith("/monitor")) setPage("monitor");
+          else if (p.startsWith("/inventory")) setPage("inventory");
+          else setPage("dashboard");
+        };
+        window.addEventListener("popstate", handler);
+        return () => window.removeEventListener("popstate", handler);
+      }, []);
+
+      const handleScrape = async (params = {}) => {
+        try {
+          await fetch(`${API}/scrape`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(params),
+          });
+        } catch(e){}
+        fetchScrapeStatus();
+      };
+
+      return (
+        <div className="app-layout">
+          {/* Sidebar */}
+          <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
+            <div className="sidebar-brand">
+              <Icons.Car size={24}/>
+              <h1>Automotive<br/><span>Avenues</span><small>Inventory Scraper</small></h1>
+            </div>
+
+            <div className="sidebar-section"><div className="sidebar-label">Navigation</div></div>
+            <nav className="sidebar-nav">
+              <button className={`nav-item ${page==="dashboard"?"active":""}`} onClick={()=>navigate("dashboard")}>
+                <Icons.Dashboard/> Dashboard
+              </button>
+              <button className={`nav-item ${page==="inventory"?"active":""}`} onClick={()=>navigate("inventory")}>
+                <Icons.Grid/> Inventory
+                {stats?.total > 0 && <span className="nav-badge">{stats.total}</span>}
+              </button>
+              <button className={`nav-item ${page==="monitor"?"active":""}`} onClick={()=>navigate("monitor")}>
+                <Icons.Monitor/> Monitor
+              </button>
+            </nav>
+
+            <div className="sidebar-footer">
+              <span className={`status-dot ${scrapeStatus?.status || "idle"}`}></span>
+              Scraper: {(scrapeStatus?.status || "idle").charAt(0).toUpperCase() + (scrapeStatus?.status || "idle").slice(1)}
+              {scrapeStatus?.status === "running" && scrapeStatus?.progress?.total > 0 && (
+                <div style={{marginTop:"6px",fontSize:"10px"}}>
+                  {scrapeStatus.progress.current}/{scrapeStatus.progress.total} vehicles
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* Main */}
+          <main className="main-area">
+            {page === "dashboard" && <DashboardPage stats={stats} scrapeStatus={scrapeStatus} onScrape={handleScrape}/>}
+            {page === "inventory" && <InventoryPage scrapeStatus={scrapeStatus} onScrape={handleScrape}/>}
+            {page === "monitor" && <MonitorPage scrapeStatus={scrapeStatus} onScrape={handleScrape}/>}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App/>, document.getElementById("root"));
+  </script>
+</body>
+</html>

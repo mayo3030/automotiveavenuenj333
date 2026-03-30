@@ -1,0 +1,2 @@
+# No external dependencies needed!
+# The scraper uses only Python standard library (urllib, json, re).
